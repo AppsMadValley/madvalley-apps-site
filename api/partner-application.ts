@@ -11,7 +11,8 @@ const MAX_EMAIL_LEN = 254;
 const MAX_SHOP_LEN = 255;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_NAME_LEN = 80;
-const FIELDS = ["firstName", "lastName", "shopDomain", "email", "newsletterEmail", "consent"] as const;
+const MAX_NOTE_LEN = 1000;
+const FIELDS = ["firstName", "lastName", "shopDomain", "email", "newsletterEmail", "note", "consent"] as const;
 
 type Field = (typeof FIELDS)[number];
 type Result = { status: number; ok: boolean; error?: string; field?: Field };
@@ -26,6 +27,7 @@ async function submit(input: {
   shopDomain: string;
   email: string;
   newsletterEmail: string;
+  note: string;
   consent: boolean;
   honeypot: string;
 }): Promise<Result> {
@@ -133,6 +135,8 @@ export async function POST(request: Request): Promise<Response> {
   const shopDomain = str(data.shopDomain).trim();
   const email = str(data.email).trim();
   const newsletterEmail = str(data.newsletterEmail).trim();
+  // Optional free text. Line breaks are kept; Launch Day cleans it again. Personal data: never log it.
+  const note = str(data.note).replace(/\r\n?/g, "\n").trim();
 
   // Light shape/length checks so junk never gets forwarded; Launch Day
   // validates everything again authoritatively.
@@ -157,6 +161,15 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  if (note.length > MAX_NOTE_LEN) {
+    return respond({
+      status: 400,
+      ok: false,
+      error: `Please keep your questions or notes to ${MAX_NOTE_LEN} characters or fewer.`,
+      field: "note",
+    });
+  }
+
   return respond(
     await submit({
       firstName,
@@ -164,6 +177,7 @@ export async function POST(request: Request): Promise<Response> {
       shopDomain,
       email,
       newsletterEmail,
+      note,
       consent,
       honeypot: str(data.honeypot),
     }),

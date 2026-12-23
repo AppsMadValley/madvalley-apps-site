@@ -40,9 +40,10 @@
     .suffix-wrap { display: flex; align-items: center; gap: 8px; }
     .suffix { font-size: 16px; color: var(--color-text-muted); white-space: nowrap; }
     .hint code { font-size: 14px; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
-    input[type="text"], input[type="email"] { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-white); color: var(--color-text-dark); }
-    input:focus-visible { outline: 2px solid var(--color-cobalt); outline-offset: 1px; }
-    input[aria-invalid="true"] { border-color: var(--color-error); }
+    input[type="text"], input[type="email"], textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-white); color: var(--color-text-dark); }
+    textarea { min-height: 96px; resize: vertical; }
+    input:focus-visible, textarea:focus-visible { outline: 2px solid var(--color-cobalt); outline-offset: 1px; }
+    input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--color-error); }
     .check { display: flex; gap: 12px; align-items: flex-start; }
     .check input { width: 20px; height: 20px; margin-top: 4px; flex-shrink: 0; accent-color: var(--color-cobalt); }
     .check label { font-weight: 400; margin: 0; }
@@ -124,6 +125,12 @@
       </div>
 
       <div class="field">
+        <label for="note">Questions or notes (optional)</label>
+        <textarea id="note" name="note" rows="4" maxlength="1000" autocomplete="off" aria-describedby="note-error"></textarea>
+        <p id="note-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="field">
         <div class="check">
           <input id="consent" name="consent" type="checkbox" required aria-describedby="consent-error">
           <label for="consent">I agree to subscribe to the Sugar Moon Gardens newsletter if my application is approved, and I understand that free access to Launch Day depends on staying subscribed.</label>
@@ -147,7 +154,7 @@
       var submit = document.getElementById('submit');
       var formError = document.getElementById('form-error');
       var success = document.getElementById('success');
-      var names = ['firstName', 'lastName', 'shopDomain', 'email', 'newsletterEmail', 'consent'];
+      var names = ['firstName', 'lastName', 'shopDomain', 'email', 'newsletterEmail', 'note', 'consent'];
       var GENERIC = 'Something went wrong, please try again later or email support@madvalley.com.';
 
       function clearErrors() {
@@ -187,6 +194,7 @@
         var shop = normalizeShop(form.shopDomain.value);
         var emailV = form.email.value.trim();
         var newsV = form.newsletterEmail.value.trim();
+        var noteV = form.note.value.trim();
         var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         // Light checks for UX only; Launch Day validates everything again.
         if (!firstV || firstV.length > 80 || !/\p{L}/u.test(firstV)) {
@@ -204,6 +212,9 @@
         if (!emailRe.test(newsV)) {
           return showError('Please enter a valid email address for the newsletter.', 'newsletterEmail');
         }
+        if (noteV.length > 1000) {
+          return showError('Please keep your questions or notes to 1000 characters or fewer.', 'note');
+        }
         if (!form.consent.checked) {
           return showError('Please tick the box to agree before submitting.', 'consent');
         }
@@ -218,6 +229,7 @@
             shopDomain: shop,
             email: emailV,
             newsletterEmail: newsV,
+            note: noteV,
             consent: true,
             honeypot: form.honeypot.value
           })
